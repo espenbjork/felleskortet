@@ -98,6 +98,8 @@ const nfHel = new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 0 });
 const kr = (n) => `${nfTo.format(n)} kr`;
 const krHel = (n) => `${nfHel.format(Math.round(n))} kr`;
 const ore = (n) => Math.round(n * 100) / 100;
+/** «1 utgift», «2 utgifter». */
+const antallOrd = (n, en, flere) => `${n} ${n === 1 ? en : flere}`;
 
 function visDato(iso, langt = false) {
   if (!iso) return '';
@@ -294,8 +296,14 @@ function iPeriode(p) {
  */
 const aktivePoster = () => S.poster.filter(iPeriode);
 
-/** Eldste først. Kjøp uten dato havner bakerst, som på tidslinja. */
-const etterDato = (a, b) => String(a.dato || '~').localeCompare(String(b.dato || '~'));
+/**
+ * Eldste først. Kjøp uten dato havner bakerst, som på tidslinja.
+ * Ikke localeCompare med en «~»-plassholder: der sorteres tegn foran sifre.
+ */
+function etterDato(a, b) {
+  if (!a.dato || !b.dato) return (a.dato ? 0 : 1) - (b.dato ? 0 : 1);
+  return a.dato < b.dato ? -1 : (a.dato > b.dato ? 1 : 0);
+}
 
 /**
  * Køen: uenigheter først, så det som ikke er fordelt, kronologisk.
@@ -533,7 +541,7 @@ function tegnForhandsvisning() {
   const panel = $('#forhandsvisning');
   const varSkjult = panel.hidden;
   panel.hidden = false;
-  $('#antall-funnet').textContent = String(poster.length);
+  $('#antall-funnet').textContent = antallOrd(poster.length, 'utgift', 'utgifter');
   $('#sum-funnet').textContent = kr(poster.reduce((s, p) => s + p.belop, 0));
 
   const liste = $('#preview-liste');
@@ -595,7 +603,8 @@ function tegnMinnevalg(poster) {
   const treff = poster.filter((p) => minneFor(p));
   boks.hidden = treff.length === 0;
   if (treff.length) {
-    $('#minne-tekst').textContent = `Fyll ut de ${treff.length} utgiftene jeg har sortert før automatisk`;
+    const hvilke = treff.length === 1 ? 'den ene utgiften' : `de ${treff.length} utgiftene`;
+    $('#minne-tekst').textContent = `Fyll ut ${hvilke} jeg har sortert før automatisk`;
   }
 }
 
@@ -741,7 +750,8 @@ function tegnFakturaer() {
     bort.textContent = '×';
     bort.setAttribute('aria-label', `Fjern ${f.navn}`);
     bort.addEventListener('click', () => {
-      if (!window.confirm(`Fjerne «${f.navn}» og de ${f.antall} kjøpene?`)) return;
+      const hvilke = f.antall === 1 ? 'det ene kjøpet' : `de ${f.antall} kjøpene`;
+      if (!window.confirm(`Fjerne «${f.navn}» og ${hvilke}?`)) return;
       S.poster = S.poster.filter((p) => p.faktura !== f.id);
       S.fakturaer = S.fakturaer.filter((x) => x.id !== f.id);
       S.tvist = S.tvist.filter((id) => finn(id));
@@ -807,11 +817,15 @@ function tegnPeriode() {
 /* ─── Tidslinja ─────────────────────────────────────────── */
 
 function tegnTidslinje() {
-  const alle = aktivePoster().slice().sort((a, b) => String(a.dato).localeCompare(String(b.dato)));
+  const alle = aktivePoster().slice().sort(etterDato);
   const synlige = alle.filter((p) => S.filter === 'alle' || (p.pott || 'uten') === S.filter);
 
+  // Kjøp uten dato ligger bakerst og skal ikke gi et tomt «til».
+  const datoer = alle.map((p) => p.dato).filter(Boolean);
+  const spenn = datoer.length
+    ? ` fra ${visDato(datoer[0], true)} til ${visDato(datoer[datoer.length - 1], true)}` : '';
   $('#tid-oppsummering').textContent = alle.length
-    ? `${alle.length} kjøp fra ${visDato(alle[0].dato, true)} til ${visDato(alle[alle.length - 1].dato, true)}, til sammen ${kr(alle.reduce((s, p) => s + p.belop, 0))}.`
+    ? `${alle.length} kjøp${spenn}, til sammen ${kr(alle.reduce((s, p) => s + p.belop, 0))}.`
     : 'Ingen kjøp i denne perioden.';
 
   // Filtre på pott, med antall innenfor perioden
@@ -841,7 +855,7 @@ function tegnTidslinje() {
     manedSum.set(m, ore((manedSum.get(m) || 0) + p.belop));
   });
 
-  let maned = '';
+  let maned = null;   // ikke '', ellers får kjøp uten dato ingen overskrift
   synlige.forEach((p) => {
     const m = String(p.dato || '').slice(0, 7);
     if (m !== maned) {
@@ -1188,7 +1202,7 @@ function tilbySamme(post, pottId) {
     S.tvist = S.tvist.filter((id) => !like.some((p) => p.id === id));
     S.historikk.push({ type: 'flere', endringer });
     lagre(); skjulToast(); tegnStokk();
-    si(`${like.length} utgifter til ${pottNavn(pottId)}`);
+    si(`${antallOrd(like.length, 'utgift', 'utgifter')} til ${pottNavn(pottId)}`);
     const pott = S.potter.find((p) => p.id === pottId);
     analyse.spor('transaction_assigned', {
       transactions_count: like.length,
@@ -1334,7 +1348,7 @@ function visMottattDeling(d) {
   const sum = d.poster.reduce((total, p) => total + Number(p.b), 0);
   $('#deling-mottatt').hidden = false;
   $('#deling-mottatt-tittel').textContent = `${d.fra || 'Den andre'} har delt et oppgjør`;
-  $('#deling-mottatt-info').textContent = `${antall} ${antall === 1 ? 'kjøp' : 'kjøp'} · ${kr(sum)} · ${d.fakturaer.length} ${d.fakturaer.length === 1 ? 'regning' : 'regninger'}`;
+  $('#deling-mottatt-info').textContent = `${antall} kjøp · ${kr(sum)} · ${antallOrd(d.fakturaer.length, 'regning', 'regninger')}`;
   $('#deling-mottatt-melding').textContent = S.poster.length
     ? 'Når du velger, erstatter dette oppgjøret det du har åpent nå.' : '';
   $('#faktura-panel').hidden = true;
@@ -1553,10 +1567,10 @@ function tegnOppgjor() {
   const fellesPotter = S.potter.filter((p) => p.type === 'felles');
   if (fellesPotter.length) {
     const antall = fellesPotter.reduce((s, p) => s + r.perPott[p.id].antall, 0);
-    kort('Felles', r.fellesSum, `${antall} utgifter, delt på ${r.andeler.length || 1}`,
+    kort('Felles', r.fellesSum, `${antallOrd(antall, 'utgift', 'utgifter')}, delt på ${r.andeler.length || 1}`,
       fellesPotter[0].farge);
   }
-  r.utenfor.forEach((p) => kort(p.navn, p.sum, `${p.antall} utgifter, utenfor oppgjøret`, p.farge));
+  r.utenfor.forEach((p) => kort(p.navn, p.sum, `${antallOrd(p.antall, 'utgift', 'utgifter')}, utenfor oppgjøret`, p.farge));
 
   $('#sum-linje').textContent = r.usortert.antall
     ? `${kr(r.aaDele)} fordelt av ${kr(r.total)}`
@@ -1665,7 +1679,7 @@ function oppsummeringstekst() {
   r.utenfor.forEach((p) => linjer.push(`${p.navn}: ${kr(p.sum)} (utenfor oppgjøret)`));
   linjer.push('');
   r.andeler.forEach((a) => linjer.push(`${a.pott.navn} betaler ${kr(a.betaler)}`));
-  if (r.usortert.antall) linjer.push('', `(${r.usortert.antall} utgifter er ikke fordelt)`);
+  if (r.usortert.antall) linjer.push('', `(${antallOrd(r.usortert.antall, 'utgift', 'utgifter')} er ikke fordelt)`);
   return linjer.join('\n');
 }
 
@@ -1677,7 +1691,9 @@ function csvCelle(v) {
 function lastNedCsv() {
   const r = beregn();
   const rader = [['Dato', 'Tekst', 'Beløp', 'Pott']];
-  S.poster.forEach((p) => rader.push([p.dato || '', p.tekst, nfTo.format(p.belop), pottNavn(p.pott)]));
+  // Samme utvalg som summene under, ellers går ikke CSV-en opp.
+  const poster = aktivePoster();
+  poster.forEach((p) => rader.push([p.dato || '', p.tekst, nfTo.format(p.belop), pottNavn(p.pott)]));
   rader.push([]);
   r.andeler.forEach((a) => rader.push(['', `${a.pott.navn} egne`, nfTo.format(a.egne), '']));
   if (r.fellesSum) rader.push(['', 'Felles', nfTo.format(r.fellesSum), '']);
@@ -1692,7 +1708,7 @@ function lastNedCsv() {
   a.download = `felleskortet-oppgjor-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  analyse.spor('settlement_exported', { format: 'csv', transactions_count: S.poster.length });
+  analyse.spor('settlement_exported', { format: 'csv', transactions_count: poster.length });
 }
 
 async function kopier(tekst) {

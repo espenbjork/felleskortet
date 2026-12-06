@@ -161,8 +161,8 @@
     boks.innerHTML = `
       <div class="analysevalg__inner">
         <div>
-          <strong id="analysevalg-tittel">Hjelp oss å gjøre Felleskortet bedre?</strong>
-          <p>Vi vil telle anonyme handlinger, som hvor mange som sveiper og fullfører et oppgjør. Vi sender aldri regninger, beløp, butikknavn, filnavn eller fordelinger.</p>
+          <strong id="analysevalg-tittel">Vil du hjelpe oss å gjøre Felleskortet bedre?</strong>
+          <p>Vi vil gjerne telle anonymt hva som brukes, for eksempel hvor mange som sveiper og fullfører et oppgjør. Vi sender aldri regninger, beløp, butikknavn, filnavn eller fordelinger.</p>
         </div>
         <div class="analysevalg__knapper">
           <button class="btn btn--primary" type="button" data-analyse="ja">Ja, tell anonymt</button>

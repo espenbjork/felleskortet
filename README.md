@@ -129,7 +129,7 @@ seg.
 ### Deling
 
 «Del hele oppgjøret» pakker regninger, transaksjoner, potter og avsenderens
-fordeling i `#deling=…` bakerst i adressen. Innholdet komprimeres i nettleseren.
+fordeling i `#d=…` bakerst i adressen. Innholdet komprimeres i nettleseren.
 Nye lenker bruker et kompakt versjon 5-format uten overflødige
 transaksjonsnøkler. `#`-delen sendes aldri til Felleskortet eller GitHub Pages, men den inneholder
 kjøpstekster og beløp og skal derfor bare sendes til den oppgjøret gjelder.
