@@ -16,6 +16,7 @@ Frivillig produktstatistikk sender bare anonyme hendelsesnavn og tellinger; se
 | | |
 | --- | --- |
 | **Leser regninga** | PDF, regneark (`.xlsx`), CSV, TSV eller limt inn tekst |
+| **Verifisert mot** | Fakturaer fra American Express og SAS EuroBonus Mastercard. Andre banker kan også virke, men er ikke testet |
 | **Flere fakturaer** | Velg eller slipp inn flere filer samtidig, se den samlede bunken og start når du er klar |
 | **Tidslinje** | Alt kronologisk, gruppert på måned, med filter på dato |
 | **Potter du velger selv** | Personer, felles, og «utenfor» for f.eks. jobbutgifter |
