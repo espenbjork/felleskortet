@@ -152,34 +152,40 @@
     else if (window.posthog && typeof window.posthog.opt_out_capturing === 'function') window.posthog.opt_out_capturing();
   }
 
-  function visValg() {
-    if (!OPPSETT.prosjektNokkel || document.querySelector('#analysevalg')) return;
+  /** `rull` bare når brukeren selv ber om valget, ellers hopper sida til bunnen ved lasting. */
+  function visValg({ rull = false } = {}) {
+    if (!OPPSETT.prosjektNokkel) return;
+    const finnes = document.querySelector('#analysevalg');
+    if (finnes) {
+      if (rull) finnes.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
     const boks = document.createElement('aside');
     boks.id = 'analysevalg';
     boks.className = 'analysevalg';
     boks.setAttribute('aria-labelledby', 'analysevalg-tittel');
     boks.innerHTML = `
-      <div class="analysevalg__inner">
-        <div>
-          <strong id="analysevalg-tittel">Vil du hjelpe oss å gjøre Felleskortet bedre?</strong>
-          <p>Vi vil gjerne telle anonymt hva som brukes, for eksempel hvor mange som sveiper og fullfører et oppgjør. Vi sender aldri regninger, beløp, butikknavn, filnavn eller fordelinger.</p>
-        </div>
-        <div class="analysevalg__knapper">
-          <button class="btn btn--primary" type="button" data-analyse="ja">Ja, tell anonymt</button>
-          <button class="btn btn--ghost" type="button" data-analyse="nei">Nei takk</button>
-        </div>
+      <div>
+        <strong id="analysevalg-tittel">Vil du hjelpe oss å gjøre Felleskortet bedre?</strong>
+        <p>Vi vil gjerne telle anonymt hva som brukes, for eksempel hvor mange som sveiper og fullfører et oppgjør. Vi sender aldri regninger, beløp, butikknavn, filnavn eller fordelinger.</p>
+      </div>
+      <div class="analysevalg__knapper">
+        <button class="btn btn--primary" type="button" data-analyse="ja">Ja, gjerne</button>
+        <button class="btn btn--ghost" type="button" data-analyse="nei">Nei takk</button>
       </div>`;
     boks.addEventListener('click', (e) => {
       const knapp = e.target.closest('[data-analyse]');
       if (knapp) velg(knapp.dataset.analyse);
     });
-    // Boksen ligger i flyten øverst, ikke som et lag over sida. Et fast lag
-    // nederst dekket knappene under seg – på telefon lå det rett oppå
-    // «Legg til regninga», og sveipeknappene kunne ikke engang rulles fram.
-    const topp = document.querySelector('.topbar');
-    if (topp) topp.before(boks); else document.body.prepend(boks);
-    // Hentes boksen fram igjen fra bunnen av sida, må vi rulle til den.
-    boks.scrollIntoView({ block: 'nearest' });
+    // Boksen ligger diskret i bunnteksten, i flyten og ikke som et lag over
+    // sida. Et fast lag nederst dekket knappene under seg – på telefon lå det
+    // rett oppå «Legg til regninga», og sveipeknappene kunne ikke rulles fram.
+    const bunn = document.querySelector('.bunn');
+    if (bunn) bunn.prepend(boks); else document.body.append(boks);
+    if (rull) {
+      boks.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      boks.querySelector('button').focus({ preventScroll: true });
+    }
   }
 
   window.FelleskortetAnalyse = {
@@ -188,7 +194,7 @@
     startTidtaking,
     registrerFordeling,
     avsluttTidtaking,
-    visValg,
+    visValg: () => visValg({ rull: true }),
     erAktiv: () => Boolean(OPPSETT.prosjektNokkel && samtykke() === 'ja'),
   };
 
@@ -201,7 +207,7 @@
   else visInnstillinger();
   if (samtykke() === 'ja') lastPostHog();
   else if (samtykke() !== 'nei') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', visValg, { once: true });
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => visValg(), { once: true });
     else visValg();
   }
 })();

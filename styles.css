@@ -42,37 +42,25 @@
 }
 
 /* Frivillig analysevalg. Vises bare når anonym statistikk er konfigurert.
-   Den ligger i flyten øverst, ikke som et fast lag nederst: et lag der
-   dekket knappene under seg, og sveipeskjermen kan ikke rulles fri. */
+   Den ligger diskret øverst i bunnteksten, i flyten. Et fast lag nederst
+   dekket knappene under seg, og sveipeskjermen kunne ikke rulles fri. */
 .analysevalg {
-  color: var(--on-green);
-  background: var(--brg);
-  padding-top: env(safe-area-inset-top);
-}
-.analysevalg__inner {
+  flex: 1 1 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
-  width: min(100%, var(--maxw));
-  margin-inline: auto;
-  padding: .9rem var(--gutter);
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+  padding: .7rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper-2);
+  color: var(--ink-2);
 }
-.analysevalg strong { display: block; margin-bottom: .25rem; }
-.analysevalg p { margin: 0; font-size: .9rem; line-height: 1.45; }
-.analysevalg__knapper { display: flex; flex: 0 0 auto; gap: .5rem; }
-/* Standardknappene er laget for lys bakgrunn og forsvinner mot det dype
-   grønne. Her snus de: fylt hvit for ja, tynn hvit ramme for nei. */
-.analysevalg .btn--primary { background: var(--on-green); color: var(--brg); }
-.analysevalg .btn--primary:hover:not(:disabled) { background: #fff; color: var(--brg); }
-.analysevalg .btn--ghost { color: var(--on-green); border-color: rgb(232 235 224 / 45%); }
-.analysevalg .btn--ghost:hover:not(:disabled) { color: #fff; border-color: var(--on-green); }
-
-@media (max-width: 640px) {
-  .analysevalg__inner { align-items: stretch; flex-direction: column; }
-  .analysevalg__knapper { width: 100%; }
-  .analysevalg__knapper .btn { flex: 1; }
-}
+.analysevalg strong { display: block; margin-bottom: .15rem; color: var(--ink); font-weight: 600; }
+.analysevalg p { margin: 0; font-size: .8rem; line-height: 1.45; max-width: 36rem; }
+.analysevalg__knapper { display: flex; flex: 0 0 auto; gap: .4rem; }
+.analysevalg .btn { font-size: .8rem; padding: .3rem .8rem; }
 
 /* ============================================================
    RESET
